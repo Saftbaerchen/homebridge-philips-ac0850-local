@@ -1,0 +1,240 @@
+{
+  "pluginAlias": "PhilipsAC0850Local",
+  "pluginType": "platform",
+  "singular": true,
+  "headerDisplay": "Lokale Steuerung für **Philips Air Purifier Series 800i (AC0850/11)** über CoAP (Port 5683/UDP) – komplett ohne Cloud.",
+  "footerDisplay": "Tipp: Aktiviere bei Bedarf **Rohes /sys/dev/status JSON loggen**, um alle von deiner Firmware zurückgemeldeten Keys direkt im Homebridge-Log zu prüfen.",
+  "schema": {
+    "type": "object",
+    "properties": {
+      "name": {
+        "title": "Plattform-Name",
+        "type": "string",
+        "default": "Philips AC0850",
+        "required": true
+      },
+      "devices": {
+        "title": "Geräte",
+        "type": "array",
+        "description": "Liste der lokalen Philips AC0850/11 Luftreiniger. Wenn leer und Netzwerk-Scan aktiv ist, werden Geräte automatisch gesucht.",
+        "default": [
+          {
+            "name": "Philips AC0850/11",
+            "host": "192.168.178.39",
+            "port": 5683,
+            "enableFilterMaintenance": true,
+            "enableBeepSwitch": false,
+            "beepKey": "auto",
+            "enableLightSwitch": false,
+            "lightKey": "auto",
+            "lightBrightness": 100
+          }
+        ],
+        "items": {
+          "title": "Luftreiniger",
+          "type": "object",
+          "properties": {
+            "name": {
+              "title": "Name in Apple Home",
+              "type": "string",
+              "default": "Philips AC0850/11",
+              "required": true
+            },
+            "host": {
+              "title": "IP-Adresse oder Hostname",
+              "type": "string",
+              "default": "192.168.178.39",
+              "description": "Statische lokale IP-Adresse des Geräts (z. B. 192.168.178.39).",
+              "required": true
+            },
+            "port": {
+              "title": "CoAP-Port (UDP)",
+              "type": "integer",
+              "default": 5683,
+              "minimum": 1,
+              "maximum": 65535
+            },
+            "serialNumber": {
+              "title": "Seriennummer (optional)",
+              "type": "string",
+              "description": "Falls leer, wird automatisch DeviceId aus /sys/dev/status oder die IP verwendet."
+            },
+            "enableFilterMaintenance": {
+              "title": "Filter-Restlebensdauer (FilterMaintenance) anzeigen",
+              "type": "boolean",
+              "default": true,
+              "description": "Berechnet die prozentuale Restlebensdauer aus fltsts0 und flttotal0."
+            },
+            "enableBeepSwitch": {
+              "title": "Zusatz-Switch: Tastenton / Piepen",
+              "type": "boolean",
+              "default": false,
+              "description": "Erstellt einen optionalen Switch für den Tastenton. Nicht unterstützte Keys werden sauber geloggt, ohne die Hauptsteuerung zu blockieren."
+            },
+            "beepKey": {
+              "title": "CoAP-Key für Tastenton / Piepen",
+              "type": "string",
+              "default": "auto",
+              "oneOf": [
+                { "title": "Automatisch erkennen (dtp -> sound -> beep)", "enum": ["auto"] },
+                { "title": "dtp", "enum": ["dtp"] },
+                { "title": "sound", "enum": ["sound"] },
+                { "title": "beep", "enum": ["beep"] }
+              ]
+            },
+            "enableLightSwitch": {
+              "title": "Zusatz-Switch: Display- / LED-Licht",
+              "type": "boolean",
+              "default": false,
+              "description": "Erstellt einen optionalen Switch für das Display-/Ring-Licht (uil / aqil)."
+            },
+            "lightKey": {
+              "title": "CoAP-Key für Display- / LED-Licht",
+              "type": "string",
+              "default": "auto",
+              "oneOf": [
+                { "title": "Automatisch erkennen (uil -> aqil)", "enum": ["auto"] },
+                { "title": "uil (Display/Button-Licht Ein/Aus)", "enum": ["uil"] },
+                { "title": "aqil (LED-Ring Helligkeit 0/100)", "enum": ["aqil"] }
+              ]
+            },
+            "lightBrightness": {
+              "title": "Helligkeit für aqil bei Ein (%)",
+              "type": "integer",
+              "default": 100,
+              "minimum": 1,
+              "maximum": 100,
+              "description": "Wird verwendet, wenn Licht über aqil gesteuert und eingeschaltet wird."
+            },
+            "transport": {
+              "title": "CoAP-Transport",
+              "type": "string",
+              "default": "coap",
+              "oneOf": [
+                { "title": "coap:// (Standard Philips UDP 5683 + AES-128-CBC)", "enum": ["coap"] },
+                { "title": "coaps:// (DTLS, falls PSK verwendet wird)", "enum": ["coaps"] }
+              ]
+            },
+            "dtlsIdentity": {
+              "title": "DTLS PSK Identity (nur bei coaps://)",
+              "type": "string"
+            },
+            "dtlsPsk": {
+              "title": "DTLS PSK Schlüssel (nur bei coaps://)",
+              "type": "string"
+            }
+          }
+        }
+      },
+      "pollingStrategy": {
+        "title": "Abfragestrategie (/sys/dev/status)",
+        "type": "string",
+        "default": "polling",
+        "description": "Der AC0850/11 bricht dauerhafte OBSERVE-Streams oft nach 8–10s mit CoapTimeoutError ab. Kontrolliertes Polling vermeidet diese Abbrüche.",
+        "oneOf": [
+          { "title": "Kontrolliertes Polling (Empfohlen – stabil ohne OBSERVE-Abbrüche)", "enum": ["polling"] },
+          { "title": "Hybrid (OBSERVE + automatischer Polling-Fallback & Reconnect-Backoff)", "enum": ["hybrid"] },
+          { "title": "OBSERVE mit Reconnect-Backoff (experimentell)", "enum": ["observe"] }
+        ]
+      },
+      "pollInterval": {
+        "title": "Polling-Intervall (Sekunden)",
+        "type": "integer",
+        "default": 12,
+        "minimum": 5,
+        "maximum": 300,
+        "description": "Abfrageintervall für /sys/dev/status (empfohlen: 10–15 Sekunden)."
+      },
+      "coapTimeout": {
+        "title": "CoAP-Request-Timeout (ms)",
+        "type": "integer",
+        "default": 5000,
+        "minimum": 1000,
+        "maximum": 30000
+      },
+      "maxConsecutiveFailures": {
+        "title": "Fehler-Toleranz vor Status-Warnung",
+        "type": "integer",
+        "default": 3,
+        "minimum": 1,
+        "maximum": 20,
+        "description": "Anzahl aufeinanderfolgender Timeouts, bevor im Log gewarnt wird (verhindert flackerndes 'Keine Antwort' in Apple Home)."
+      },
+      "reconnectBackoffMax": {
+        "title": "Maximaler Reconnect-Backoff (Sekunden)",
+        "type": "integer",
+        "default": 60,
+        "minimum": 10,
+        "maximum": 600
+      },
+      "enableDiscovery": {
+        "title": "Optionalen lokalen Netzwerk-Scan aktivieren",
+        "type": "boolean",
+        "default": false,
+        "description": "Durchsucht beim Start die lokalen /24-Subnetze auf Port 5683/UDP nach weiteren Philips-Geräten."
+      },
+      "discoveryTimeout": {
+        "title": "Timeout für Netzwerk-Scan (ms)",
+        "type": "integer",
+        "default": 4000,
+        "minimum": 1000,
+        "maximum": 15000
+      },
+      "debugRawJson": {
+        "title": "Rohes /sys/dev/status JSON im Homebridge-Log ausgeben",
+        "type": "boolean",
+        "default": false,
+        "description": "Protokolliert das komplette entschlüsselte JSON von /sys/dev/status als Debug/Info, um unterstützte Keys (pwr, om, dtp, uil, aqil, fltsts0, ...) zu prüfen."
+      }
+    },
+    "required": ["name"]
+  },
+  "layout": [
+    "name",
+    {
+      "type": "array",
+      "key": "devices",
+      "title": "Konfigurierte Luftreiniger",
+      "add": "Gerät hinzufügen",
+      "items": [
+        "devices[].name",
+        "devices[].host",
+        "devices[].port",
+        "devices[].enableFilterMaintenance",
+        "devices[].enableBeepSwitch",
+        "devices[].beepKey",
+        "devices[].enableLightSwitch",
+        "devices[].lightKey",
+        "devices[].lightBrightness",
+        "devices[].serialNumber",
+        "devices[].transport",
+        "devices[].dtlsIdentity",
+        "devices[].dtlsPsk"
+      ]
+    },
+    {
+      "type": "fieldset",
+      "title": "Abfragestrategie & Stabilität",
+      "expandable": true,
+      "expanded": true,
+      "items": [
+        "pollingStrategy",
+        "pollInterval",
+        "coapTimeout",
+        "maxConsecutiveFailures",
+        "reconnectBackoffMax"
+      ]
+    },
+    {
+      "type": "fieldset",
+      "title": "Netzwerk-Scan & Diagnose",
+      "expandable": true,
+      "expanded": false,
+      "items": [
+        "enableDiscovery",
+        "discoveryTimeout",
+        "debugRawJson"
+      ]
+    }
+  ]
+}
