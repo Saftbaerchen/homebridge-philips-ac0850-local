@@ -24,7 +24,6 @@
   "scripts": {
     "build": "rimraf dist && tsc",
     "watch": "rimraf dist && tsc -w",
-    "prepare": "npm run build",
     "test": "npm run build && node --test dist/test/*.test.js"
   },
   "dependencies": {
