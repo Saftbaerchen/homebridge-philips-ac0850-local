@@ -34,6 +34,7 @@ export class PhilipsAC0850Accessory {
 
   private rawReported: AC0850RawStatus = {};
   private mappedState: MappedAC0850State = {
+    schemaType: 'unknown',
     active: false,
     isAuto: true,
     fanLevel: '1',
